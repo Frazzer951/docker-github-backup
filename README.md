@@ -21,6 +21,8 @@ The current implementation is aimed at unattended runs on Unraid, but the backup
 - Stops embedding the token in Git remote URLs.
 - Removes the expensive recursive `chown` after every run.
 - Logs Git fetch ref changes when a repo actually changed.
+- Runs Git maintenance inside the worker pool, and uses `tini` as PID 1 in the image, so no defunct processes pile up.
+- Includes Git's own error output, with credentials removed, when a repo fails.
 - Suppresses per-repo no-op logs and keeps output focused on changed repos, failures, and the final summary.
 
 ## Configuration
@@ -51,6 +53,14 @@ Environment variables override config values:
 
 `extra_orgs` adds repositories from named organizations on top of the normal `/user/repos` sync. This is useful when your token can access an org, but you want that org included explicitly without changing the default behavior for your own repos.
 
+### Retries
+
+If any repository fails, the next run starts after `failure_delay_seconds`. The delay doubles with each failed run in a row, up to `schedule_seconds`, and resets after a run without failures.
+
+### Repositories recreated with another object format
+
+Git cannot fetch a SHA-1 repository into a SHA-256 mirror, or the other way round. When a fetch fails and the remote is confirmed to use another format, the repository is cloned again and the old mirror is kept next to it as `{repo}@{old format}-{UTC timestamp}`. A warning is logged with the path. Old mirrors are never deleted or updated, so remove them yourself when you no longer need them.
+
 ## Docker
 
 Build the image:
@@ -71,8 +81,19 @@ docker run --rm \
   github-backup:latest
 ```
 
+The image starts through `tini`, so `--init` is not needed.
+
 ## Local Usage
 
 ```bash
 python -m github_backup ./config.json
+```
+
+## Development
+
+```bash
+uv sync
+uv run ruff check
+uv run ruff format --check
+uv run pytest
 ```
