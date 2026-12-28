@@ -4,9 +4,9 @@ FROM python:3.13-slim
 # Set work directory
 WORKDIR /home/docker/github-backup
 
-# Install system dependencies including git
+# git runs the backups, tini reaps orphaned processes as PID 1
 RUN apt-get update && \
-    apt-get install -y git && \
+    apt-get install -y git tini && \
     rm -rf /var/lib/apt/lists/*
 
 # Copy the necessary files
@@ -24,4 +24,5 @@ RUN chmod -R 775 /home/docker && \
 USER 99:100
 
 # Run the script
+ENTRYPOINT ["tini", "--"]
 CMD ["./backup.sh"]

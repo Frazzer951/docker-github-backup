@@ -164,7 +164,15 @@ def run_backup(config: AppConfig) -> int:
     return 1 if failures else 0
 
 
+def _next_failure_delay(previous: int | None, config: AppConfig) -> int:
+    if previous is None:
+        return config.failure_delay_seconds
+    # A failure delay configured above the schedule is kept as is.
+    return min(previous * 2, max(config.schedule_seconds, config.failure_delay_seconds))
+
+
 def run_loop(config: AppConfig) -> int:
+    failure_delay: int | None = None
     while True:
         started_at = time.monotonic()
         try:
@@ -173,7 +181,8 @@ def run_loop(config: AppConfig) -> int:
             logger.exception("Backup run crashed")
             exit_code = 1
 
-        delay = config.schedule_seconds if exit_code == 0 else config.failure_delay_seconds
+        failure_delay = None if exit_code == 0 else _next_failure_delay(failure_delay, config)
+        delay = config.schedule_seconds if failure_delay is None else failure_delay
         elapsed = max(0, time.monotonic() - started_at)
         sleep_for = max(1, int(delay - elapsed))
         logger.info("Next run in %s seconds", sleep_for)
