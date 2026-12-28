@@ -2,16 +2,16 @@
 name            = "github_backup"
 dynamic         = ["version"]
 requires-python = ">=3.13,<3.14"
-dependencies    = ["requests~=2.33"]
+dependencies    = ["requests~=2.34"]
 
 [project.scripts]
 github-backup = "github_backup.cli:main"
 
 [dependency-groups]
-dev = ["ruff>=0.15.10"]
+dev = ["pytest>=9.2.0", "ruff>=0.17.8"]
 
 [build-system]
-requires      = ["setuptools>=82.0.1", "setuptools-scm>=10.0.5"]
+requires      = ["setuptools>=84.2.1", "setuptools-scm>=10.3.4"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools_scm]
@@ -19,6 +19,9 @@ fallback_version = "0.0.0"
 
 [tool.setuptools.packages.find]
 include = ["github_backup"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
 
 [tool.ruff]
 exclude        = [".venv", ".vscode", "venv"]
